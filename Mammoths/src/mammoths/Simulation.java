@@ -1,0 +1,49 @@
+package mammoths;
+
+/**
+ * The model itself: setup and go (NetLogo: to setup / to go).
+ */
+public class Simulation {
+    public static final int WORLD_SIZE = Config.getInt("world.size");
+    private static final String MAP = Config.getString("world.map");
+    private static final int MONTHS_PER_YEAR = Config.getInt("months.perYear");
+
+    private final Parameters parameters;
+    private World world;
+    private Population population;
+    private Climate climate;
+    private int ticks;
+
+    public Simulation() {
+        this.parameters = new Parameters();
+        this.setup();
+    }
+
+    public Parameters getParameters() {return this.parameters;}
+    public World getWorld() {return this.world;}
+    public Population getPopulation() {return this.population;}
+    public int getTicks() {return this.ticks;}
+    public int getYears() {return this.ticks / MONTHS_PER_YEAR;}
+
+    /** NetLogo: to setup */
+    public final void setup() {
+        this.world = new World(WORLD_SIZE, WORLD_SIZE);
+        new MapLoader(MAP).loadInto(this.world);
+        this.population = new Population(this.world, this.parameters);
+        this.population.spawnMammoths(this.parameters.getNumberOfMammoths());
+        this.population.spawnHumans(this.parameters.getNumberOfHumans());
+        this.climate = new Climate(this.world, this.parameters);
+        this.ticks = 0;
+    }
+
+    /** NetLogo: to go - one tick is one month */
+    public void go() {
+        this.climate.degradeLand();
+        this.population.stepMammoths();
+        this.population.stepHumans();
+        this.population.dieNaturally();
+        this.population.ageAll();
+        this.population.removeDead();
+        this.ticks++;
+    }
+}
