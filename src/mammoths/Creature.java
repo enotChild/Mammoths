@@ -82,11 +82,9 @@ public abstract class Creature {
      * NetLogo: to move [ dist ] - wiggle a little, turn away from the ocean, go forward.
      */
     protected void move(double dist) {
-        this.heading = normalize(this.heading + RandomUtil.nextInt(WIGGLE));
-        this.heading = normalize(this.heading - RandomUtil.nextInt(WIGGLE));
+        this.heading = normalize(this.heading + RandomUtil.nextInt(WIGGLE) - RandomUtil.nextInt(WIGGLE));
         int turn = RandomUtil.nextInt(2) == 0 ? -TURN : TURN;
-        int guard = 0;
-        while (!this.isLandAhead(dist) && guard++ < MAX_TURNS) {
+        for (int i = 0; i < MAX_TURNS && !this.isLandAhead(dist); i++) {
             this.heading = normalize(this.heading + turn);
         }
         if (this.isLandAhead(dist)) {this.forward(dist);}

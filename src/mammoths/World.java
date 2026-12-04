@@ -1,6 +1,5 @@
 package mammoths;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,21 +40,6 @@ public class World {
     public boolean isLandAt(double x, double y) {
         Cell cell = this.getCellAt(x, y);
         return cell != null && cell.isLand();
-    }
-
-    // ----- colours -----
-
-    public void setCellColor(int x, int y, Color color) {
-        if (this.isInside(x, y)) {this.cells[x][y].setColor(color);}
-    }
-
-    public void setAllColors(Color color) {
-        for (Cell cell : this.getAllCells()) {cell.setColor(color);}
-    }
-
-    /** Colours of all cells back to the colour of their terrain. */
-    public void resetColors() {
-        for (Cell cell : this.getAllCells()) {cell.setTerrain(cell.getTerrain());}
     }
 
     // ----- creatures -----
@@ -122,15 +106,17 @@ public class World {
         return result;
     }
 
-    /** Land cells with x <= maxX (NetLogo: patches with [pcolor = green and pxcor <= maxX]). */
-    public List<Cell> getLandCells(int maxX) {
-        List<Cell> result = new ArrayList<>();
-        for (Cell cell : this.getAllCells()) {
-            if (cell.getTerrain() == TerrainType.LAND && cell.getX() <= maxX) {result.add(cell);}
+    /** Random land cell with x <= maxX (NetLogo: one-of patches with [pcolor = green and pxcor <= maxX]). */
+    public Cell randomLandCell(int maxX) {
+        List<Cell> land = new ArrayList<>();
+        for (int x = 0; x <= Math.min(maxX, this.width - 1); x++) {
+            for (int y = 0; y < this.height; y++) {
+                if (this.cells[x][y].getTerrain() == TerrainType.LAND) {land.add(this.cells[x][y]);}
+            }
         }
-        return result;
+        if (land.isEmpty()) {throw new IllegalStateException("No land cell with x <= " + maxX + " - check the map");}
+        return RandomUtil.oneOf(land);
     }
 
-    public Cell randomLandCell() {return RandomUtil.oneOf(this.getLandCells(this.width));}
-    public Cell randomLandCell(int maxX) {return RandomUtil.oneOf(this.getLandCells(maxX));}
+    public Cell randomLandCell() {return this.randomLandCell(this.width - 1);}
 }

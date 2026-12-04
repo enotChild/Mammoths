@@ -12,7 +12,7 @@ public final class RandomUtil {
     private RandomUtil() {}
 
     /** NetLogo "random n": integer 0 .. n-1. */
-    public static int nextInt(int n) {return RND.nextInt(n);}
+    public static int nextInt(int n) {return n <= 0 ? 0 : RND.nextInt(n);}
 
     /** NetLogo "random-float x": double in [0, x). */
     public static double nextFloat(double x) {return RND.nextDouble() * x;}

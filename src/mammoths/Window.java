@@ -115,15 +115,20 @@ public class Window extends JFrame {
         double min = range[0];
         double max = range[1];
         double step = range[2];
-        JLabel label = new JLabel(name + ": " + initial);
+        JLabel label = new JLabel(format(name, initial));
         JSlider slider = new JSlider((int) Math.round(min / step), (int) Math.round(max / step), (int) Math.round(initial / step));
         slider.addChangeListener(e -> {
-            double value = slider.getValue() * step;
-            label.setText(name + ": " + String.format("%.3f", value).replaceAll("\\.?0+$", ""));
+            double value = Math.round(slider.getValue() * step * 1000) / 1000.0;
+            label.setText(format(name, value));
             onChange.accept(value);
         });
         parent.add(label);
         parent.add(slider);
+    }
+
+    /** "name: value" with at most 3 decimals; Locale.ROOT keeps the decimal point independent of the OS language. */
+    private static String format(String name, double value) {
+        return name + ": " + String.format(java.util.Locale.ROOT, "%.3f", value).replaceAll("\\.?0+$", "");
     }
 
     // ----- running -----
