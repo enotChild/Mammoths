@@ -12,10 +12,10 @@ import javax.swing.JPanel;
  * Simple line plot with auto-scaling axes (NetLogo plot with several pens).
  */
 public class PlotPanel extends JPanel {
-    private final String title;
-    private final String[] names;
-    private final Color[] colors;
-    private final List<double[]> points;
+    private  String title;
+    private  String[] names;
+    private  Color[] colors;
+    private  List<double[]> points;
 
     public PlotPanel(String title, String[] names, Color[] colors) {
         this.title = title;

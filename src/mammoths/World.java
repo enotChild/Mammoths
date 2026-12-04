@@ -42,7 +42,7 @@ public class World {
         return cell != null && cell.isLand();
     }
 
-    // ----- creatures -----
+    // ----- creatures ------
 
     public void placeCreature(Creature creature) {
         Cell cell = this.getCellAt(creature.getX(), creature.getY());
