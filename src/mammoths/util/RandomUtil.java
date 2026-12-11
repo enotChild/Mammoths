@@ -1,4 +1,5 @@
-package mammoths;
+package mammoths.util;
+
 
 import java.util.List;
 import java.util.Random;

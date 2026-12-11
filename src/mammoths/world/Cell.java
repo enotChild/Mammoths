@@ -1,4 +1,6 @@
-package mammoths;
+package mammoths.world;
+
+import mammoths.creatures.Creature;
 
 import java.awt.Color;
 import java.util.ArrayList;

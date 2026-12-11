@@ -1,4 +1,6 @@
-package mammoths;
+package mammoths.world;
+
+import mammoths.util.Config;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;

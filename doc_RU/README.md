@@ -12,7 +12,12 @@
 
 ```
 build.xml, manifest.mf, nbproject/   описание Ant-проекта
-src/mammoths/                        исходный код
+src/mammoths/                        Main
+src/mammoths/simulation/             Simulation, Parameters, Population, Climate, SpawnArea
+src/mammoths/world/                  World, Cell, TerrainType, MapLoader
+src/mammoths/creatures/              Creature, Mammoth, Human
+src/mammoths/util/                   Config, RandomUtil
+src/mammoths/ui/                     Window, WorldPanel, PlotPanel, SpawnEditorDialog, SpawnPreviewPanel
 src/mammoths/resources/              статические переменные, тд
 doc/                                 документация
 ```
@@ -38,6 +43,8 @@ doc/                                 документация
 | Интерфейс | [Window](classes/Window.md) | Главное окно |
 | | [WorldPanel](classes/WorldPanel.md) | Отрисовка мира |
 | | [PlotPanel](classes/PlotPanel.md) | График |
+| | SpawnEditorDialog, SpawnPreviewPanel | Редактор места появления людей: карта, центр, радиус; применяется кнопкой Save |
+| Model | SpawnArea | Круг появления людей (центр, радиус) |
 
 ## Зависимости классов
 

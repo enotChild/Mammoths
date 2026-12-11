@@ -1,4 +1,6 @@
-package mammoths;
+package mammoths.simulation;
+
+import mammoths.util.Config;
 
 /**
  * Sliders of the model; start values come from mammoths.properties.

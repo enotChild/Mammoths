@@ -1,4 +1,6 @@
-package mammoths;
+package mammoths.world;
+
+import mammoths.util.RandomUtil;
 
 import java.awt.Color;
 

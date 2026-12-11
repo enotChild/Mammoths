@@ -1,5 +1,8 @@
 package mammoths;
 
+import mammoths.simulation.Simulation;
+import mammoths.ui.Window;
+
 import javax.swing.SwingUtilities;
 
 /**

@@ -1,4 +1,5 @@
-package mammoths;
+package mammoths.util;
+
 
 import java.io.IOException;
 import java.io.InputStream;

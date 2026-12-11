@@ -1,4 +1,9 @@
-package mammoths;
+package mammoths.simulation;
+
+import mammoths.world.TerrainType;
+import mammoths.world.Cell;
+import mammoths.util.RandomUtil;
+import mammoths.world.World;
 
 /**
  * Climate change: land slowly becomes inhospitable for mammoths.

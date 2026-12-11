@@ -12,7 +12,12 @@ Model „lovci a mamuty“ na mape Ameriky; implementácia modelu NetLogo v Jave
 
 ```
 build.xml, manifest.mf, nbproject/   popis Ant projektu
-src/mammoths/                        zdrojový kód
+src/mammoths/                        Main
+src/mammoths/simulation/             Simulation, Parameters, Population, Climate, SpawnArea
+src/mammoths/world/                  World, Cell, TerrainType, MapLoader
+src/mammoths/creatures/              Creature, Mammoth, Human
+src/mammoths/util/                   Config, RandomUtil
+src/mammoths/ui/                     Window, WorldPanel, PlotPanel, SpawnEditorDialog, SpawnPreviewPanel
 src/mammoths/resources/              statické premenné, atď.
 doc/                                 dokumentácia (RU)
 doc_SK/                              dokumentácia (SK)
@@ -39,6 +44,8 @@ doc_SK/                              dokumentácia (SK)
 | Rozhranie | [Window](classes/Window.md) | Hlavné okno |
 | | [WorldPanel](classes/WorldPanel.md) | Vykresľovanie sveta |
 | | [PlotPanel](classes/PlotPanel.md) | Graf |
+| | SpawnEditorDialog, SpawnPreviewPanel | Editor miesta objavenia ľudí: mapa, stred, polomer; použije sa tlačidlom Save |
+| Model | SpawnArea | Kruh objavenia ľudí (stred, polomer) |
 
 ## Závislosti tried
 

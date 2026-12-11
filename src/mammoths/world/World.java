@@ -1,4 +1,7 @@
-package mammoths;
+package mammoths.world;
+
+import mammoths.util.RandomUtil;
+import mammoths.creatures.Creature;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -106,17 +109,13 @@ public class World {
         return result;
     }
 
-    /** Random land cell with x <= maxX (NetLogo: one-of patches with [pcolor = green and pxcor <= maxX]). */
-    public Cell randomLandCell(int maxX) {
+    /** Random land cell (NetLogo: one-of patches with [pcolor = green]). */
+    public Cell randomLandCell() {
         List<Cell> land = new ArrayList<>();
-        for (int x = 0; x <= Math.min(maxX, this.width - 1); x++) {
-            for (int y = 0; y < this.height; y++) {
-                if (this.cells[x][y].getTerrain() == TerrainType.LAND) {land.add(this.cells[x][y]);}
-            }
+        for (Cell cell : this.getAllCells()) {
+            if (cell.getTerrain() == TerrainType.LAND) {land.add(cell);}
         }
-        if (land.isEmpty()) {throw new IllegalStateException("No land cell with x <= " + maxX + " - check the map");}
+        if (land.isEmpty()) {throw new IllegalStateException("No land cell - check the map");}
         return RandomUtil.oneOf(land);
     }
-
-    public Cell randomLandCell() {return this.randomLandCell(this.width - 1);}
 }

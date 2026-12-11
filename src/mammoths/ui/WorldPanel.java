@@ -1,4 +1,10 @@
-package mammoths;
+package mammoths.ui;
+
+import mammoths.simulation.Simulation;
+import mammoths.util.Config;
+import mammoths.world.Cell;
+import mammoths.world.World;
+import mammoths.creatures.Creature;
 
 import java.awt.Color;
 import java.awt.Dimension;

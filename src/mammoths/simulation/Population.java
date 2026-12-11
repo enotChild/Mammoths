@@ -1,4 +1,12 @@
-package mammoths;
+package mammoths.simulation;
+
+import mammoths.creatures.Mammoth;
+import mammoths.util.Config;
+import mammoths.creatures.Human;
+import mammoths.world.Cell;
+import mammoths.util.RandomUtil;
+import mammoths.world.World;
+import mammoths.creatures.Creature;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -11,7 +19,6 @@ import java.util.List;
 public class Population {
     private static final int MAMMOTH_START_AGE = Config.getInt("mammoth.startAgeMonths");
     private static final int HUMAN_START_AGE = Config.getInt("human.startAgeMonths");
-    private static final int HUMAN_START_MAX_X = Config.getInt("human.startMaxX");
     private static final int HUMAN_HEADING_SPREAD = Config.getInt("human.startHeadingSpread");
     private final World world;
     private final Parameters parameters;
@@ -54,10 +61,12 @@ public class Population {
         }
     }
 
-    /** NetLogo: create-humans n [ ... move-to green patch with pxcor <= 10, heading -5 + random 10 ] */
-    public void spawnHumans(int count) {
+    /** NetLogo: create-humans n [ ... heading -5 + random 10 ]; place is a random land cell inside the spawn circle. */
+    public void spawnHumans(int count, SpawnArea area) {
+        List<Cell> candidates = area.landCells(this.world);
+        if (candidates.isEmpty()) {throw new IllegalStateException("Spawn circle covers no land");}
         for (int i = 0; i < count; i++) {
-            Cell cell = this.world.randomLandCell(HUMAN_START_MAX_X);
+            Cell cell = RandomUtil.oneOf(candidates);
             this.add(new Human(this, cell.getX(), cell.getY(), -HUMAN_HEADING_SPREAD / 2 + RandomUtil.nextInt(HUMAN_HEADING_SPREAD), RandomUtil.nextInt(HUMAN_START_AGE)));
         }
     }

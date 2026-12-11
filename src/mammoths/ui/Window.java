@@ -1,4 +1,10 @@
-package mammoths;
+package mammoths.ui;
+
+import mammoths.creatures.Mammoth;
+import mammoths.simulation.Simulation;
+import mammoths.simulation.Population;
+import mammoths.simulation.Parameters;
+import mammoths.util.Config;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -71,12 +77,7 @@ public class Window extends JFrame {
         this.addSlider(panel, "climate-change-decay-chance", "climateChangeDecayChance", p.getClimateChangeDecayChance(), p::setClimateChangeDecayChance);
 
         JButton setup = new JButton("setup");
-        setup.addActionListener(e -> {
-            this.simulation.setup();
-            this.populationPlot.clear();
-            this.deathsPlot.clear();
-            this.refresh();
-        });
+        setup.addActionListener(e -> this.doSetup());
         this.goButton.addActionListener(e -> {
             if (this.goButton.isSelected()) {this.timer.start();} else {this.timer.stop();}
         });
@@ -84,6 +85,9 @@ public class Window extends JFrame {
         buttons.add(setup);
         buttons.add(this.goButton);
         panel.add(buttons);
+        JButton spawn = new JButton("spawn editor");
+        spawn.addActionListener(e -> this.openSpawnEditor());
+        panel.add(spawn);
         return panel;
     }
 
@@ -132,6 +136,23 @@ public class Window extends JFrame {
     }
 
     // ----- running -----
+
+    private void doSetup() {
+        this.simulation.setup();
+        this.populationPlot.clear();
+        this.deathsPlot.clear();
+        this.refresh();
+    }
+
+    /** Opens the spawn tool; saved circle is applied to the main field at once (new setup). */
+    private void openSpawnEditor() {
+        this.timer.stop();
+        this.goButton.setSelected(false);
+        new SpawnEditorDialog(this, this.simulation.getWorld(), this.simulation.getSpawnArea(), area -> {
+            this.simulation.setSpawnArea(area);
+            this.doSetup();
+        }).setVisible(true);
+    }
 
     private void goOnce() {
         this.simulation.go();

@@ -1,4 +1,5 @@
-package mammoths;
+package mammoths.ui;
+
 
 import java.awt.Color;
 import java.awt.Dimension;
