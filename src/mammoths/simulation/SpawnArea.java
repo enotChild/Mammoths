@@ -54,18 +54,16 @@ public class SpawnArea {
      * radius reaches the farthest of them.
      */
     public static SpawnArea fromLandUpTo(World world, int maxX) {
-        List<Cell> cells = new ArrayList<>();
+        List<Cell> cells = landUpTo(world, maxX);
+        if (cells.isEmpty()) {cells = landUpTo(world, world.getWidth() - 1);} // custom map without land in the west
+        if (cells.isEmpty()) {throw new IllegalStateException("The map has no land");}
         int minX = Integer.MAX_VALUE, maxCX = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
-        for (Cell c : world.getAllCells()) {
-            if (c.isLand() && c.getX() <= maxX) {
-                cells.add(c);
-                minX = Math.min(minX, c.getX());
-                maxCX = Math.max(maxCX, c.getX());
-                minY = Math.min(minY, c.getY());
-                maxY = Math.max(maxY, c.getY());
-            }
+        for (Cell c : cells) {
+            minX = Math.min(minX, c.getX());
+            maxCX = Math.max(maxCX, c.getX());
+            minY = Math.min(minY, c.getY());
+            maxY = Math.max(maxY, c.getY());
         }
-        if (cells.isEmpty()) {throw new IllegalStateException("No land cell with x <= " + maxX + " - check the map");}
         double mx = (minX + maxCX) / 2.0;
         double my = (minY + maxY) / 2.0;
         Cell center = cells.get(0);
@@ -77,5 +75,13 @@ public class SpawnArea {
             radius = Math.max(radius, Math.hypot(c.getX() - center.getX(), c.getY() - center.getY()));
         }
         return new SpawnArea(center.getX(), center.getY(), Math.ceil(radius));
+    }
+
+    private static List<Cell> landUpTo(World world, int maxX) {
+        List<Cell> cells = new ArrayList<>();
+        for (Cell c : world.getAllCells()) {
+            if (c.isLand() && c.getX() <= maxX) {cells.add(c);}
+        }
+        return cells;
     }
 }

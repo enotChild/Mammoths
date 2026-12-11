@@ -5,19 +5,48 @@ import mammoths.util.Config;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Path;
 import javax.imageio.ImageIO;
 
 /**
- * Fills a World with land and ocean from a picture (NetLogo: import-a:pcolors).
- * Opaque pixels are land, transparent pixels are ocean.
+ * Fills a World with land and ocean (NetLogo: import-a:pcolors). Two sources:
+ * a picture in resources (opaque pixels are land, transparent pixels are ocean)
+ * or a text map file made by the map editor (see LandMap for the format).
  */
 public class MapLoader {
     private static final double LAND_THRESHOLD = Config.getDouble("world.map.landThreshold");
     private final String resource;
+    private final Path file;
 
-    public MapLoader(String resource) {this.resource = resource;}
+    /** Picture on the classpath. */
+    public MapLoader(String resource) {
+        this.resource = resource;
+        this.file = null;
+    }
+
+    /** Text map file (LandMap format). */
+    public MapLoader(Path file) {
+        this.resource = null;
+        this.file = file;
+    }
 
     public void loadInto(World world) {
+        if (this.file != null) {
+            this.loadText(world);
+        } else {
+            this.loadImage(world);
+        }
+    }
+
+    private void loadText(World world) {
+        try {
+            LandMap.read(this.file, world.getWidth(), world.getHeight()).applyTo(world);
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Cannot read map " + this.file + ": " + e.getMessage(), e);
+        }
+    }
+
+    private void loadImage(World world) {
         BufferedImage image = this.readImage();
         int w = image.getWidth();
         int h = image.getHeight();
