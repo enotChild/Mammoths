@@ -1,0 +1,170 @@
+=====================================================================
+  MAMMOTHS - PROGRAMÁTORSKÁ PRÍRUČKA
+=====================================================================
+
+1. PREHĽAD
+----------
+Aplikácia v Jave 21 (Swing), model lovcov a mamutov podľa vzoru
+NetLogo. Jeden tik zodpovedá jednému mesiacu. Projekt je v štruktúre
+Apache Ant.
+Podrobný popis každej triedy: doc_SK/classes/.
+
+Zostavenie a spustenie:
+    ant jar          zostaviť dist/Mammoths.jar
+    ant run          zostaviť a spustiť
+    ant clean jar    čisté zostavenie
+
+
+2. ŠTRUKTÚRA PROJEKTU
+---------------------
+  build.xml, manifest.mf, nbproject/   projekt Ant
+  src/mammoths/                        Main -- vstupný bod
+  src/mammoths/simulation/             jadro hry, pravidlá a vývoj udalostí
+  src/mammoths/world/                  herné pole, načítanie máp
+  src/mammoths/creatures/              bytosti, ľudia - mamuty
+  src/mammoths/util/                   konfigurácia, nástroje náhody
+  src/mammoths/ui/                     zobrazenie, logika tlačidiel
+  src/mammoths/resources/              americas.png, mammoths.properties
+  src/mammoths/resources/maps/         uložené mapy z editora (*.map)
+  doc_RU/, doc_SK/                     dokumentácia tried
+
+
+3. ARCHITEKTÚRA
+---------------
+
+  Main -> Window -> Simulation -> World -> Cell -> TerrainType
+                       |            ^
+                       |          MapLoader -> LandMap
+                       +-> MapLibrary -> LandMap
+                       +-> SpawnArea
+                       +-> Population -> Creature <- Mammoth, Human
+                       +-> Climate
+                       +-> Parameters
+
+Hlavné triedy:
+  Simulation   model: setup() a go(); drží vybranú mapu a kruh
+               pojavenia
+  Parameters   hodnoty posuvníkov; počiatočné hodnoty z konfigurácie
+  World, Cell  mriežka políčok 97x97, vyhľadávanie bytostí a susedov
+  Population   zoznam bytostí, poradie ťahov, počítadlá úmrtí
+  Creature     spoločný predok Mammoth a Human (pohyb, rozmnožovanie)
+  Climate      kazenie súše
+  MapLoader    napĺňa World z PNG obrázka alebo súboru .map
+  Window       hlavné okno; časovač Swing volá Simulation.go()
+
+
+4. JEDEN TIK (Simulation.go)
+----------------------------
+  1. Climate.degradeLand()      časť súše sa pokazí
+  2. Population.stepMammoths()  ťahajú mamuty
+  3. Population.stepHumans()    ťahajú ľudia
+  4. Population.dieNaturally()  prirodzená smrť (ľudia, potom mamuty)
+  5. Population.ageAll()        všetci sa zostarnú o mesiac
+  6. Population.removeDead()    mŕtvi sa odstránia zo zoznamu
+
+Bytosti sa spracúvajú v náhodnom poradí podľa kópie zoznamu; bytosti
+narodené v tomto tiku neťahajú.
+
+SÚRADNICE
+  - políčka: celé x, y v rozsahu 0 .. size-1; y rastie na sever
+  - bytosti majú presné (double) súradnice; políčko = floor(c + 0.5)
+  - smer (heading): 0 - sever, 90 - východ, v smere hodinových ručičiek
+  - na obrazovke y rastie nadol: prepočet v WorldPanel.screenY
+
+
+5. KONFIGURÁCIA
+---------------
+Všetky konštanty sú v src/mammoths/resources/mammoths.properties; číta
+ich trieda Config (getInt, getDouble, getString).
+Hlavné kľúče:
+
+  world.size               strana poľa (97)
+  world.map                predvolená mapa (americas.png)
+  map.dir                  priečinok uložených máp
+  human.startMaxX          oblasť pre predvolený kruh pojavenia (10)
+  default.*                počiatočné hodnoty posuvníkov
+  slider.*                 min,max,krok posuvníkov
+  mammoth.*, human.*       pravidlá druhov (vek, úmrtnosť atď.)
+  spawn.editor.cellSize    veľkosť políčka v editore pojavenia (6)
+  map.editor.cellSize      veľkosť políčka v editore máp (7)
+
+Cesta map.dir je zadaná relatívne k priečinku spustenia. Z koreňa
+projektu (ant run) je to správny priečinok.
+
+
+6. MAPY A FORMÁT .map
+---------------------
+Zdroje mapy:
+  - obrázok americas.png: nepriehľadné pixely sú súš (priemerná
+    nepriehľadnosť bloku >= world.map.landThreshold)
+  - textový súbor .map, ktorý zapisuje editor
+
+Formát .map (zapisuje LandMap.toText, číta LandMap.parse):
+
+    # Mammoths map 97x97
+    # X = land, . = ocean, first line is the north
+    ............XXXXXXX.........
+    ...
+
+  - riadky začínajúce "#" sú komentáre, prázdne riadky sa preskakujú
+  - ostatné: presne 97 riadkov po 97 znakov, "X" - súš, "." - oceán
+
+LandMap.fromOutline(marks): premení nakreslený obrys na súš.
+  1. záplava od okraja poľa cez prázdne políčka (4 smery, preto
+     uhlopriečna čiara slúži ako stena)
+  2. vnútro = prázdne políčka, ku ktorým záplava nedosiahla
+  3. ak vnútro neexistuje, vyhodí sa IllegalArgumentException (obrys
+     nie je uzavretý)
+  4. súš = vnútro + políčka čiary dotýkajúce sa vnútra (8 susedov) +
+     čiary na ne napojené; osamotené čiary sa ignorujú
+
+MapLibrary: priečinok map.dir so súbormi "meno.map".
+  listValid()   mená čitateľných máp pre veľkosť sveta; nesprávne
+                súbory sa preskakujú
+  load, save, exists, pathOf, isValidName (meno bez cesty a bodiek)
+
+Obmedzenia: mapa musí mať veľkosť sveta (škálovanie neexistuje);
+jazerá vnútri súše a ostrovy menšie ako 3 políčka sa nedajú obnoviť
+z obrysu pri opätovnom otvorení v editore.
+
+
+7. EDITORY
+----------
+Obe okná sú modálne (JDialog); pri otvorení Window zastaví časovač.
+
+SpawnArea           nemenný kruh (stred x,y a polomer). landCells(world)
+                    vráti políčka súše v kruhu. fromLandUpTo(world,
+                    maxX) vypočíta predvolený kruh (stred - najbližšie
+                    políčko súše k stredu oblasti, polomer - po
+                    najvzdialenejšie políčko). Ak na západe nie je
+                    súš, vezme sa všetka súš.
+SpawnEditorDialog   stred a polomer (spinnery) + SpawnPreviewPanel.
+                    Stred musí byť na súši (setCenter). Príznak
+                    updating bráni zacykleniu obslužných funkcií, keď
+                    sa spinnery menia programovo. Save volá
+                    Consumer<SpawnArea>; Window uloží kruh do
+                    Simulation a vykoná setup.
+MapEditorPanel      plátno s mriežkou; Bresenhamova čiara vypĺňa
+                    medzery medzi udalosťami myši
+MapEditorDialog     meno, Open, Save, Clear, Cancel; Save: kontrola
+                    mena, fromOutline, potvrdenie prepísania,
+                    MapLibrary.save; cez Consumer<String> vráti
+                    meno uloženej mapy
+Window              zoznam "map" (refreshMapList, applyMap); výber
+                    mapy = Simulation.useMap(meno) + setup. Zmena mapy
+                    resetuje kruh pojavenia (vypočíta sa znova).
+
+Simulation.useMap(meno) overí, že mapa je čitateľná a obsahuje súš;
+inak vyhodí IllegalArgumentException a nič sa nezmení. Vybraná mapa sa
+medzi spusteniami neukladá.
+
+
+8. VLÁKNA A CHYBY
+-----------------
+  - časovač Swing volá go() vo vlákne EDT, preto model nepotrebuje
+    synchronizáciu; ak tik trvá dlhšie ako perióda časovača, okno
+    sa spomalí
+  - Simulation.setup() vyhodí IllegalStateException, ak mapa nie je
+    čitateľná alebo na nej nie je súš
+  - Simulation.useMap vyhodí IllegalArgumentException; Window ju
+    zobrazí v dialógu a vráti zoznam k predchádzajúcej mape

@@ -1,0 +1,38 @@
+=====================================================================
+  MAMMOTHS - РУКОВОДСТВО ПРОГРАММИСТА (КРАТКО)
+=====================================================================
+
+ОБЗОР. Java 21, Swing, Apache Ant. Модель охотников и мамонтов по
+образцу NetLogo, тик = месяц. Сборка: ant jar, ant run, ant clean jar.
+Подробно о каждом классе: doc_RU/classes/.
+
+ПАКЕТЫ (src/mammoths/)
+  simulation  Simulation, Parameters, Population, Climate, SpawnArea
+  world       World, Cell, TerrainType, MapLoader, LandMap, MapLibrary
+  creatures   Creature, Mammoth, Human
+  util        Config, RandomUtil
+  ui          Window, WorldPanel, PlotPanel, редакторы спавна и карт
+  resources   americas.png, mammoths.properties, maps/*.map
+
+АРХИТЕКТУРА. Main -> Window -> Simulation -> World/Population/Climate.
+Таймер Swing в Window вызывает Simulation.go() в потоке EDT, поэтому
+синхронизация не нужна.
+
+ТИК (Simulation.go): Climate.degradeLand -> ходят мамонты -> ходят
+люди -> естественная смерть -> старение -> удаление мёртвых. Существа
+обходятся в случайном порядке по копии списка; родившиеся ходят со
+следующего тика.
+
+КООРДИНАТЫ. Клетки 0..size-1, y растёт на север (на экране вниз -
+WorldPanel.screenY). У существ double-координаты, клетка = floor(c+0.5).
+Направление: 0 - север, 90 - восток.
+
+
+КОНФИГУРАЦИЯ. Все константы в mammoths.properties, читает Config.
+Ключевые: world.size (97), world.map, map.dir, human.startMaxX,
+default.*, slider.*. map.dir - путь от папки запуска.
+
+РЕДАКТОРЫ. Модальные JDialog, Window останавливает таймер. SpawnArea -
+неизменяемый круг (центр, радиус), по умолчанию из суши x <= 10.
+Simulation.useMap проверяет карту и бросает IllegalArgumentException,
+setup - IllegalStateException (нет суши).
