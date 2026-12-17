@@ -2,198 +2,37 @@
   MAMMOTHS - РУКОВОДСТВО ПРОГРАММИСТА (КРАТКО)
 =====================================================================
 
-1. ОБЗОР И СБОРКА
------------------
-Java 21, Swing, Apache Ant. Модель охотников и мамонтов по образцу
-NetLogo; один тик = один месяц.
-  ant jar          собрать dist/Mammoths.jar
-  ant run          собрать и запустить
-  ant clean jar    чистая сборка
+ОБЗОР. Java 21, Swing, Apache Ant. Модель охотников и мамонтов по
+образцу NetLogo, тик = месяц. Сборка: ant jar, ant run, ant clean jar.
+Подробно о каждом классе: doc_RU/classes/.
 
+ПАКЕТЫ (src/mammoths/)
+  simulation  Simulation, Parameters, Population, Climate, SpawnArea
+  world       World, Cell, TerrainType, MapLoader, LandMap, MapLibrary
+  creatures   Creature, Mammoth, Human
+  util        Config, RandomUtil
+  ui          Window, WorldPanel, PlotPanel, редакторы спавна и карт
+  resources   americas.png, mammoths.properties, maps/*.map
 
-2. СТРУКТУРА ПРОЕКТА И ПАКЕТЫ (src/mammoths/)
----------------------------------------------
-  Main                точка входа: создаёт Simulation и Window
-  simulation/         Simulation, Parameters, Population, Climate,
-                      SpawnArea
-  world/              World, Cell, TerrainType, LandType, LandMap,
-                      MapLoader, MapLibrary
-  creatures/          Creature, Mammoth, Human
-  util/               Config, RandomUtil
-  ui/                 Window, WorldPanel, PlotPanel, SpawnEditorDialog,
-                      SpawnPreviewPanel, MapEditorDialog,
-                      MapEditorPanel
-  resources/          mammoths.properties, americas.png, maps/*.map
+АРХИТЕКТУРА. Main -> Window -> Simulation -> World/Population/Climate.
+Таймер Swing в Window вызывает Simulation.go() в потоке EDT, поэтому
+синхронизация не нужна.
 
-Два похожих перечисления:
-  TerrainType  тип клетки В ХОДЕ СИМУЛЯЦИИ: OCEAN, LAND, DEGRADED_LAND
-               (испорченная суша) + цвет
-  LandType     символы ФАЙЛА .map: 'X' суша, '.' океан, '#' комментарий
-               (используется только в LandMap)
+ТИК (Simulation.go): Climate.degradeLand -> ходят мамонты -> ходят
+люди -> естественная смерть -> старение -> удаление мёртвых. Существа
+обходятся в случайном порядке по копии списка; родившиеся ходят со
+следующего тика.
 
-
-3. АРХИТЕКТУРА: КТО ЗА ЧТО ОТВЕЧАЕТ
------------------------------------
-  Main -> Window -> Simulation -> World, Population, Climate
-
-  Simulation  управление симуляцией: setup() создаёт мир и существ,
-              go() делает один тик; хранит выбранную карту и круг
-              появления людей. Ничего не знает о Swing.
-  Parameters  текущие значения ползунков (Window пишет, существа и
-              Climate читают в момент действия).
-  World/Cell  МИР: сетка 97x97 клеток; в каждой клетке тип местности
-              и список стоящих на ней существ (быстрый поиск соседей).
-  MapLoader   заполняет World из PNG или файла .map. LandMap - карта
-              "суша/океан" и её текстовый формат; MapLibrary - папка
-              сохранённых карт.
-  Population  ОРГАНИЗМЫ: список существ, порядок ходов, смерти,
-              счётчики убитых мамонтов (для графика).
-  Creature    общий предок: координаты, курс, возраст, движение,
-              размножение, плотность. Mammoth и Human задают step(),
-              dieNaturally(), hatch(), getColor().
-  Climate     порча суши (LAND -> DEGRADED_LAND).
-  Window      ГУИ: ползунки, кнопки, список карт, мониторы, два
-              PlotPanel, WorldPanel (рисует мир). Единственный, кто
-              вызывает Simulation из интерфейса.
-  Редакторы   SpawnEditorDialog и MapEditorDialog - модальные
-              JDialog; результат отдают в Window через Consumer.
-
-Поток данных: таймер -> Window.goOnce() -> Simulation.go() -> обновить
-графики (из счётчиков Population) -> repaint WorldPanel.
-
-
-4. ТИК, ТАЙМЕР И КООРДИНАТЫ
----------------------------
-Window создаёт javax.swing.Timer с периодом window.timerDelayMs (33 мс,
-около 30 тиков/с). Кнопка go его запускает/останавливает. Timer
-вызывает Window.goOnce() в потоке EDT, поэтому модели синхронизация не
-нужна. Если тик дольше периода, Swing объединяет пропущенные события
-(тики не копятся), окно просто работает медленнее. Автоматической
-остановки нет: симуляция идёт, пока не нажат go.
-
-Simulation.go():
-  1. Climate.degradeLand()      часть суши портится
-  2. Population.stepMammoths()  ходят мамонты
-  3. Population.stepHumans()    ходят люди
-  4. Population.dieNaturally()  естественная смерть (люди, затем
-                                мамонты)
-  5. Population.ageAll()        +1 месяц всем
-  6. Population.removeDead()    мёртвые удаляются из списка
-Существа обходятся в случайном порядке по КОПИИ списка; мёртвые
-пропускаются; родившиеся в этом тике не ходят (ходят со следующего).
-Убитое существо сразу исчезает из клетки (World.removeCreature), а из
-общего списка - в шаге 6.
-
-Координаты: клетки 0..size-1, y растёт на север (на экране вниз:
+КООРДИНАТЫ. Клетки 0..size-1, y растёт на север (на экране вниз -
 WorldPanel.screenY). У существ double-координаты, клетка = floor(c+0.5).
-Курс: 0 - север, 90 - восток, по часовой стрелке.
+Направление: 0 - север, 90 - восток.
 
 
-5. КАК РАСШИРЯТЬ ПРОЕКТ
------------------------
-Новый ОРГАНИЗМ (например, тигр)
-  1. creatures/: класс extends Creature; реализовать step(),
-     dieNaturally(), hatch(), getColor(). Движение - move(скорость),
-     размножение - reproduce(возраст, шанс), плотность - density().
-     Образец - Mammoth (проще) и Human (охота, поиск целей).
-  2. mammoths.properties: ключи нового вида (возраст, шансы смерти);
-     читать через Config в static final полях, как в Mammoth.
-  3. Population: spawnX(count) для расстановки, шаг в
-     Simulation.go() (stepX) и dieNaturally(); счётчик - если нужен
-     график. getX() использует living(Class) - работает для любого
-     подкласса.
-  4. Simulation.setup(): создать существ; Window: монитор/ползунок,
-     линия графика (PlotPanel принимает любое число линий).
-  WorldPanel рисует любого Creature по getColor() - менять не нужно.
-  World.getCreaturesInRadius/Here(.., Class) ищут по классу.
+КОНФИГУРАЦИЯ. Все константы в mammoths.properties, читает Config.
+Ключевые: world.size (97), world.map, map.dir, human.startMaxX,
+default.*, slider.*. map.dir - путь от папки запуска.
 
-Новый ТИП РЕЛЬЕФА (лес, болото)
-  1. TerrainType: добавить значение (цвет, isLand). Остальной код
-     спрашивает isLand() - проверьте World.isLandAt/randomLandCell.
-  2. Появление: Climate (изменение в ходе) или MapLoader (из карты).
-  3. Если тип должен храниться в карте: LandType + LandMap.parse/
-     toText (новый символ), MapEditorPanel (кисть), MapLoader.
-  4. Эффект на существ: Creature.move / dieNaturally (см. проверку
-     DEGRADED_LAND в Mammoth.dieNaturally).
-
-Новая КАРТА
-  Без кода: map editor -> файл в map.dir (формат - п. 7). Размер строго
-  world.size x world.size. Либо PNG: заменить americas.png или указать
-  другой world.map (непрозрачные пиксели - суша).
-
-Новая ИГРОВАЯ МЕХАНИКА
-  Правило тика - метод в Climate/Population/Creature и вызов в
-  Simulation.go() в нужном месте порядка. Параметр с ползунком:
-  Parameters (поле+get/set), default.* и slider.* в properties,
-  addSlider() в Window.createControls(). Константа без ползунка -
-  ключ в properties + Config.
-
-
-6. КОНФИГУРАЦИЯ (mammoths.properties)
--------------------------------------
-Читает Config (getInt/getDouble/getString/getDoubles). Файл лежит в
-classpath, значения читаются ОДИН РАЗ при запуске (static final поля и
-конструкторы), поэтому ЛЮБОЕ изменение требует пересборки и перезапуска
-(ant run). На уже работающую программу файл не влияет.
-  Безопасно менять:
-    default.*              начальные значения ползунков
-    slider.*               "min,max,шаг" ползунков
-    mammoth.*, human.*     возраст, шансы смерти/рождения, vision
-    move.*, creature.size  движение и размер существ
-    window.*, *.cellSize   скорость таймера и размеры клеток на экране
-    human.startMaxX        область круга появления по умолчанию
-  Менять осторожно:
-    world.size             (97) все .map должны иметь такой же размер,
-                           иначе они пропадают из списка карт
-    world.map              путь внутри classpath к PNG по умолчанию
-    map.dir                путь ОТ ПАПКИ ЗАПУСКА (верно из корня
-                           проекта при ant run)
-Нет ключа -> IllegalStateException при старте; нечисловое значение ->
-NumberFormatException. Значение default.* вне диапазона slider.*
-приведёт к ползунку на краю шкалы.
-
-
-7. КАРТЫ, .map И РЕДАКТОРЫ
---------------------------
-Формат .map: строки на "#" - комментарии; затем ровно world.size строк
-по world.size символов: 'X' суша, '.' океан; первая строка - север.
-PNG: суша там, где средняя прозрачность блока >= world.map.landThreshold.
-
-LandMap.fromOutline(marks): контур -> суша. Заливка от края по пустым
-клеткам (4 направления, диагональная линия - стена); то, до чего
-заливка не дошла, - внутренность; суша = внутренность + клетки линии,
-касающиеся её (8 соседей) + присоединённые линии. Свободные линии
-игнорируются. Нет внутренности - IllegalArgumentException.
-MapLibrary: listValid(), load, save, exists, pathOf; имя - 1..40 букв,
-цифр, пробелов, "_" и "-" (isValidName).
-
-SpawnArea - неизменяемый круг (центр, радиус). fromLandUpTo(world,
-maxX): круг по умолчанию вокруг суши с x <= human.startMaxX.
-Редакторы открываются модально, Window останавливает таймер. Результат
-сохранённого круга/карты применяется новым setup. Смена карты
-пересчитывает круг.
-
-
-8. ИСКЛЮЧЕНИЯ
--------------
-IllegalArgumentException - НЕВЕРНЫЙ ВХОД от пользователя/файла,
-состояние не меняется; Window показывает текст в диалоге:
-  - Simulation.useMap: карта не читается или без суши
-  - LandMap.fromOutline: линия не замкнута
-  - LandMap.parse: неверное число строк/символов, чужой символ
-  - MapLibrary: недопустимое имя карты
-IllegalStateException - НЕСОГЛАСОВАННОЕ СОСТОЯНИЕ или сломанная
-установка, программа продолжить не может:
-  - Config: нет mammoths.properties или ключа
-  - MapLoader: нет PNG-ресурса или файл .map не читается
-  - World.randomLandCell, SpawnArea: на карте нет суши
-  - Population.spawnHumans: круг не покрывает суши
-Правило: IAE - "исправьте ввод", ISE - "ошибка настройки/данных".
-
-
-9. ДОКУМЕНТАЦИЯ КЛАССОВ (doc_RU/classes/, SK - doc_SK/classes/)
------------------------------------------------------------------
-Один .md-файл на каждый класс (26 классов, имя файла = имя класса):
-назначение, место в архитектуре, поля, методы. Это справочник: найдя
-класс по п. 2-3 этого руководства, откройте его файл, прежде чем
-править код.
+РЕДАКТОРЫ. Модальные JDialog, Window останавливает таймер. SpawnArea -
+неизменяемый круг (центр, радиус), по умолчанию из суши x <= 10.
+Simulation.useMap проверяет карту и бросает IllegalArgumentException,
+setup - IllegalStateException (нет суши).

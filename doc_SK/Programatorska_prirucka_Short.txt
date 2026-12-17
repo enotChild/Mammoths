@@ -1,202 +1,38 @@
 =====================================================================
-  MAMMOTHS – PRÍRUČKA PRE PROGRAMÁTORA (STRUČNE)
+  MAMMOTHS – PRÍRUČKA PRE PROGRAMÁTOROV (STRUČNÁ VERZIA)
 =====================================================================
 
-1. PREHĽAD A KOMPILÁCIA
------------------------
-Java 21, Swing, Apache Ant. Model lovcov a mamutov podľa vzoru
-NetLogo; jeden tik = jeden mesiac.
-  ant jar          zostaviť dist/Mammoths.jar
-  ant run          zostaviť a spustiť
-  ant clean jar    čisté zostavenie
+PREHĽAD. Java 21, Swing, Apache Ant. Model lovcov a mamutov podľa
+vzoru NetLogo, tik = mesiac. Kompilácia: ant jar, ant run, ant clean jar.
+Podrobnosti o každej triede: doc_RU/classes/.
+
+PAKETY (src/mammoths/)
+  simulation  Simulation, Parameters, Population, Climate, SpawnArea
+  world       World, Cell, TerrainType, MapLoader, LandMap, MapLibrary
+  creatures   Creature, Mammoth, Human
+  util        Config, RandomUtil
+  ui          Window, WorldPanel, PlotPanel, editory spawnov a máp
+  resources   americas.png, mammoths.properties, maps/*.map
+
+ARCHITEKTÚRA. Main -> Window -> Simulation -> World/Population/Climate.
+Timer Swing v okne Window volá metódu Simulation.go() v EDT vlákne, preto
+nie je potrebná synchronizácia.
+
+TIK (Simulation.go): Climate.degradeLand -> mamuty sa pohybujú -> ľudia sa pohybujú
+-> prirodzená smrť -> starnutie -> odstránenie mŕtvych. Bytosti
+sa spracúvajú v náhodnom poradí podľa kópie zoznamu; novonarodené sa pohybujú od
+nasledujúceho tiku.
+
+KOORDINÁTY. Políčka 0..size-1, y rastie smerom na sever (na obrazovke nadol –
+WorldPanel.screenY). Bytosti majú dvojité súradnice, políčka = floor(c+0.5).
+Smer: 0 – sever, 90 – východ.
 
 
-2. ŠTRUKTÚRA PROJEKTU A BALÍKY (src/mammoths/)
-----------------------------------------------
-  Main                vstupný bod: vytvorí Simulation a Window
-  simulation/         Simulation, Parameters, Population, Climate,
-                      SpawnArea
-  world/              World, Cell, TerrainType, LandType, LandMap,
-                      MapLoader, MapLibrary
-  creatures/          Creature, Mammoth, Human
-  util/               Config, RandomUtil
-  ui/                 Window, WorldPanel, PlotPanel, SpawnEditorDialog,
-                      SpawnPreviewPanel, MapEditorDialog,
-                      MapEditorPanel
-  resources/          mammoths.properties, americas.png, maps/*.map
+KONFIGURÁCIA. Všetky konštanty sú v súbore mammoths.properties, ktorý číta Config.
+Kľúčové: world.size (97), world.map, map.dir, human.startMaxX,
+default.*, slider.*. map.dir – cesta od spúšťacieho priečinka.
 
-Dva podobné enumy:
-  TerrainType  typ políčka POČAS SIMULÁCIE: OCEAN, LAND, DEGRADED_LAND
-               (zhoršená pevnina) + farba
-  LandType     znaky SÚBORU .map: 'X' pevnina, '.' oceán, '#' komentár
-               (používa sa iba v LandMap)
-
-
-3. ARCHITEKTÚRA: KTO ZA ČO ZODPOVEDÁ
-------------------------------------
-  Main -> Window -> Simulation -> World, Population, Climate
-
-  Simulation  riadenie simulácie: setup() vytvorí svet a bytosti,
-              go() vykoná jeden tik; drží vybranú mapu a kruh
-              výskytu ľudí. Nič nevie o Swingu.
-  Parameters  aktuálne hodnoty posuvníkov (Window zapisuje, bytosti
-              a Climate čítajú v momente použitia).
-  World/Cell  SVET: sieť 97x97 políčok; každé políčko má typ terénu
-              a zoznam bytostí, ktoré na ňom stoja (rýchle hľadanie
-              susedov).
-  MapLoader   naplní World z PNG alebo zo súboru .map. LandMap je
-              mapa „pevnina/oceán“ a jej textový formát; MapLibrary
-              je priečinok uložených máp.
-  Population  ORGANIZMY: zoznam bytostí, poradie ťahov, úmrtia,
-              počítadlá zabitých mamutov (pre graf).
-  Creature    spoločný predok: súradnice, smer, vek, pohyb,
-              rozmnožovanie, hustota. Mammoth a Human definujú
-              step(), dieNaturally(), hatch(), getColor().
-  Climate     zhoršovanie pevniny (LAND -> DEGRADED_LAND).
-  Window      GUI: posuvníky, tlačidlá, zoznam máp, monitory, dva
-              PlotPanel, WorldPanel (kreslí svet). Jediná trieda,
-              ktorá z rozhrania volá Simulation.
-  Editory     SpawnEditorDialog a MapEditorDialog sú modálne
-              JDialog; výsledok vracajú do Window cez Consumer.
-
-Tok dát: časovač -> Window.goOnce() -> Simulation.go() -> aktualizácia
-grafov (z počítadiel Population) -> repaint WorldPanel.
-
-
-4. TIK, ČASOVAČ A SÚRADNICE
----------------------------
-Window vytvára javax.swing.Timer s periódou window.timerDelayMs
-(33 ms, približne 30 tikov/s). Tlačidlo go ho spúšťa/zastavuje. Timer
-volá Window.goOnce() vo vlákne EDT, preto model nepotrebuje
-synchronizáciu. Ak tik trvá dlhšie ako perióda, Swing zlúči
-zmeškané udalosti (tiky sa nehromadia), okno len beží pomalšie.
-Automatické zastavenie neexistuje: simulácia beží, kým sa nestlačí go.
-
-Simulation.go():
-  1. Climate.degradeLand()      časť pevniny sa zhorší
-  2. Population.stepMammoths()  ťahajú mamuty
-  3. Population.stepHumans()    ťahajú ľudia
-  4. Population.dieNaturally()  prirodzená smrť (ľudia, potom mamuty)
-  5. Population.ageAll()        všetkým +1 mesiac
-  6. Population.removeDead()    mŕtvi sa odstránia zo zoznamu
-Bytosti sa spracúvajú v náhodnom poradí podľa KÓPIE zoznamu; mŕtve sa
-preskakujú; v tomto tiku narodené sa nehýbu (ťahajú od ďalšieho).
-Zabitá bytosť zmizne z políčka hneď (World.removeCreature), zo
-spoločného zoznamu až v kroku 6.
-
-Súradnice: políčka 0..size-1, y rastie na sever (na obrazovke nadol:
-WorldPanel.screenY). Bytosti majú double súradnice, políčko =
-floor(c+0.5). Smer: 0 – sever, 90 – východ, v smere hodinových
-ručičiek.
-
-
-5. AKO ROZŠÍRIŤ PROJEKT
------------------------
-Nový ORGANIZMUS (napr. tiger)
-  1. creatures/: trieda extends Creature; implementovať step(),
-     dieNaturally(), hatch(), getColor(). Pohyb – move(rýchlosť),
-     rozmnožovanie – reproduce(vek, šanca), hustota – density().
-     Vzor – Mammoth (jednoduchší) a Human (lov, hľadanie cieľov).
-  2. mammoths.properties: kľúče nového druhu (vek, šance smrti);
-     čítať cez Config v static final poliach ako v Mammoth.
-  3. Population: spawnX(count) na rozmiestnenie, ťah v
-     Simulation.go() (stepX) a v dieNaturally(); počítadlo – ak je
-     potrebný graf. getX() používa living(Class) a funguje pre
-     ľubovoľnú podtriedu.
-  4. Simulation.setup(): vytvoriť bytosti; Window: monitor/posuvník,
-     čiara grafu (PlotPanel prijme ľubovoľný počet čiar).
-  WorldPanel kreslí každého Creature podľa getColor() – netreba meniť.
-  World.getCreaturesInRadius/Here(.., Class) hľadajú podľa triedy.
-
-Nový TYP TERÉNU (les, močiar)
-  1. TerrainType: pridať hodnotu (farba, isLand). Ostatný kód sa pýta
-     na isLand() – skontrolujte World.isLandAt/randomLandCell.
-  2. Vznik: Climate (zmena počas behu) alebo MapLoader (z mapy).
-  3. Ak sa typ má ukladať do mapy: LandType + LandMap.parse/toText
-     (nový znak), MapEditorPanel (štetec), MapLoader.
-  4. Vplyv na bytosti: Creature.move / dieNaturally (pozri kontrolu
-     DEGRADED_LAND v Mammoth.dieNaturally).
-
-Nová MAPA
-  Bez kódu: map editor -> súbor v map.dir (formát – bod 7). Veľkosť
-  presne world.size x world.size. Alebo PNG: nahradiť americas.png
-  alebo zadať iné world.map (nepriehľadné pixely = pevnina).
-
-Nová HERNÁ MECHANIKA
-  Pravidlo tiku je metóda v Climate/Population/Creature a jej volanie
-  v Simulation.go() na správnom mieste poradia. Parameter s
-  posuvníkom: Parameters (pole + get/set), default.* a slider.* v
-  properties, addSlider() v Window.createControls(). Konštanta bez
-  posuvníka – kľúč v properties + Config.
-
-
-6. KONFIGURÁCIA (mammoths.properties)
--------------------------------------
-Číta ju Config (getInt/getDouble/getString/getDoubles). Súbor je v
-classpath, hodnoty sa čítajú JEDENKRÁT pri štarte (static final polia
-a konštruktory), preto KAŽDÁ zmena vyžaduje nové zostavenie a
-spustenie (ant run). Na už bežiaci program súbor nemá vplyv.
-  Bezpečne meniť:
-    default.*              počiatočné hodnoty posuvníkov
-    slider.*               „min,max,krok“ posuvníkov
-    mammoth.*, human.*     vek, šance smrti/rodenia, vision
-    move.*, creature.size  pohyb a veľkosť bytostí
-    window.*, *.cellSize   rýchlosť časovača a veľkosť políčok
-    human.startMaxX        oblasť predvoleného kruhu výskytu
-  Meniť opatrne:
-    world.size             (97) všetky .map musia mať rovnakú
-                           veľkosť, inak zmiznú zo zoznamu máp
-    world.map              cesta v classpath k predvolenému PNG
-    map.dir                cesta OD PRIEČINKA SPUSTENIA (správna z
-                           koreňa projektu pri ant run)
-Chýbajúci kľúč -> IllegalStateException pri štarte; nečíselná hodnota
--> NumberFormatException. Hodnota default.* mimo rozsahu slider.*
-dá posuvník na okraji stupnice.
-
-
-7. MAPY, .map A EDITORY
------------------------
-Formát .map: riadky začínajúce „#“ sú komentáre; potom presne
-world.size riadkov po world.size znakoch: 'X' pevnina, '.' oceán;
-prvý riadok je sever. PNG: pevnina je tam, kde priemerná
-priehľadnosť bloku >= world.map.landThreshold.
-
-LandMap.fromOutline(marks): obrys -> pevnina. Záplava od okraja po
-prázdnych políčkach (4 smery, diagonálna čiara je stena); čo záplava
-nedosiahla, je vnútro; pevnina = vnútro + políčka čiary, ktoré sa ho
-dotýkajú (8 susedov) + pripojené čiary. Voľné čiary sa ignorujú. Bez
-vnútra – IllegalArgumentException.
-MapLibrary: listValid(), load, save, exists, pathOf; názov – 1..40
-písmen, číslic, medzier, „_“ a „-“ (isValidName).
-
-SpawnArea je nemenný kruh (stred, polomer). fromLandUpTo(world,
-maxX): predvolený kruh okolo pevniny s x <= human.startMaxX.
-Editory sa otvárajú modálne, Window zastaví časovač. Výsledok
-uloženého kruhu/mapy sa uplatní novým setup. Zmena mapy prepočíta kruh.
-
-
-8. VÝNIMKY
-----------
-IllegalArgumentException – NESPRÁVNY VSTUP od používateľa/súboru,
-stav sa nemení; Window zobrazí text v dialógu:
-  - Simulation.useMap: mapu sa nedá prečítať alebo nemá pevninu
-  - LandMap.fromOutline: čiara nie je uzavretá
-  - LandMap.parse: zlý počet riadkov/znakov, cudzí znak
-  - MapLibrary: neprípustný názov mapy
-IllegalStateException – NEKONZISTENTNÝ STAV alebo pokazená inštalácia,
-program nemôže pokračovať:
-  - Config: chýba mammoths.properties alebo kľúč
-  - MapLoader: chýba PNG zdroj alebo sa súbor .map nedá prečítať
-  - World.randomLandCell, SpawnArea: na mape nie je pevnina
-  - Population.spawnHumans: kruh nepokrýva žiadnu pevninu
-Pravidlo: IAE – „opravte vstup“, ISE – „chyba nastavenia/dát“.
-
-
-9. DOKUMENTÁCIA TRIED (doc_SK/classes/, RU – doc_RU/classes/)
---------------------------------------------------------------
-Jeden .md súbor na každú triedu (26 tried, názov súboru = názov
-triedy): účel, miesto v architektúre, polia, metódy. Je to
-príručka-referencia: po nájdení triedy podľa bodov 2–3 tejto
-príručky otvorte jej súbor skôr, než začnete meniť kód. Čítajte v
-ľubovoľnom prehliadači Markdown alebo ako text; pri zmene triedy
-aktualizujte aj jej súbor.
+EDITORY. Modálne okná JDialog a Window zastavujú časovač. SpawnArea –
+nemenný kruh (stred, polomer), predvolene z pevniny x <= 10.
+Simulation.useMap kontroluje mapu a vyhodí výnimku IllegalArgumentException,
+setup – IllegalStateException (chýba pevnina).
